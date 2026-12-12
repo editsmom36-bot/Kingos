@@ -13,70 +13,57 @@ jobs:
           gradle-version: 8.7
       - name: Crear proyecto
         run: |
-          M=app/src/main/kotlin/com/kingos/launcher
-          mkdir -p $M app/src/main/res/values
-          cat > settings.gradle.kts <<'X'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
-          rootProject.name = "KingOS"
-          include(":app")
-          X
-          cat > build.gradle.kts <<'X'
-          plugins {
-              id("com.android.application") version "8.5.2" apply false
-              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
-          }
-          X
-          cat > app/build.gradle.kts <<'X'
-          plugins {
-              id("com.android.application")
-              id("org.jetbrains.kotlin.android")
-          }
-          android {
-              namespace = "com.kingos.launcher"
-              compileSdk = 34
-              defaultConfig {
-                  applicationId = "com.kingos.launcher"
-                  minSdk = 26
-                  targetSdk = 34
-                  versionCode = 1
-                  versionName = "0.1"
-              }
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              kotlinOptions { jvmTarget = "17" }
-          }
-          X
-          cat > app/src/main/AndroidManifest.xml <<'X'
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <queries>
-                  <intent>
-                      <action android:name="android.intent.action.MAIN" />
-                      <category android:name="android.intent.category.LAUNCHER" />
-                  </intent>
-              </queries>
-              <application android:label="@string/app_name" android:theme="@android:style/Theme.DeviceDefault.Wallpaper.NoTitleBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:launchMode="singleTask"
-                      android:stateNotNeeded="true"
-                      android:excludeFromRecents="true"
-                      android:windowSoftInputMode="adjustPan">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.HOME" />
-                          <category android:name="android.intent.category.DEFAULT" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          X
-          cat > app/src/main/res/values/strings.xml <<'X'
-          <resources><string name="app_name">KingOS</string></resources>
-          X
-          cat > $M/MainActivity.kt <
+          base64 -d <<'END' | tar xz
+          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
+          END
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KingOS-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
