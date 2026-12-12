@@ -1,9 +1,13 @@
-name: Build KingOS v2
-on: [workflow_dispatch]
+name: Build KingOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -11,77 +15,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - name: Crear proyecto
-        run: |
-          base64 -d <<'END' | tar xz
-          H4sIAAAAAAAAA+0c7XKbSDK//RRzVF0VunWwAEl2tHYSWZZi39qWy1aytbd1lRrDSCIGhgxItm/L
-          D7M/78c9RV7semYAAQLZThxfpY4uRwKmp+np7x5QQhJFjj8NtSnDtku0qyh88dTQBOi0WuIboPjd
-          NPXOC71tNrf1VlvvwHXdNLc7L1DzyTkpgXkYYYbQC0ZptA7vvvEfFAJ3PnX8E+zjKfGIH6E/ECMB
-          DZ2IMoeEcDqldOoStfEz8vCC+H1AYtjl59JkzgSFM8oifhXdobsNmwTEt4lv3Z6TkLrzyKFfdQtB
-          jAv+jNFPxIo0H3sE7SHlFzDZ0YWy4fiWO7eJqnRxECiNjf+1NH88uJw7rv09nf/F/f5vrPi/0TFb
-          tf8/B0j/ByfcQACOrSoW9TTs24w6tgZe5ToW5v6rNNCCsBCOkLKjtTVDQXz0Fk2wG5J0NmVT7ROJ
-          LhkGqtoVjVzHT8hlSejaK81o5Wnc1f777ADy3/re9+A+vt1uV/o/Pxb+b7ZNUwc8vWm29Beo/b0Z
-          4/B/7v9c/987B9wX/7fbnYL+zZbZrOP/c8Aj4v8DYzyE8fg4JsqLtjDAlqjcOPUrqN5oqLl47lsz
-          whSBBQOB45IL+wrQzJa4ZpMJnrtRn/oTZxpT45Bh68heS5WD5/iSqtFJr4HOpyTK3YxDnJ761ObM
-          msXrp3H52YTsJ8busqyPAs5QmOEzpHNmkT4MA6+XjutEtzD973iBP0iC2ofB+cXR6PSjvl1g7RGT
-          JBNSDSkP6NPCGwtKnGF9WwG0svzK/T9k1nfNAQ+O/2n9p+tGu47/zwGJ/j3w5e9lBI/Xv9Fs1/n/
-          WSCnfxlDntwMHq9/06z1/zxQpn/IZ09qA4/Xf0s3tmv9PwdU6V9WU09jBo/Xf7tl1P7/LHCP/pNq
-          +psM4cH6N8ym0eqA/rcNw6j1/xzwUP2fwHjPipwFtCPa1eMkwRVc3f9DrWca+f7fMPTtuv9/FoC+
-          /ApPCSrpoDc2HC+gLEKZ3QAtsYHimEX9iPiRdiS+qkYDTxNPhBbkyJ/QItaU4WDmWKHWpy5llaPj
-          24BMsEUqEWyGr/GlSySdg/jsfvR3DNsOsFk1wyeR9p45xcsgsv25b6/iB4wuHJsw7SJ+yFpEiMhN
-          pA1sJyq7mxgcw8f7yHHLp/LRX3EklFUYXzjkmi+oTFdi7AN8VA68Y3QeVI6O5jxMkLN4eUW8a8ee
-          gqT2cUh6Ng6iSgy+cr6EiuF3zLHLuIyHjzyw2zXjx8AiZsf4ls6r7sBv3nepdbVmXNxhw3JxGKJs
-          EERdlByqjXjPJ2DOAkcELSCiYNdFe8h1wmg02c0Y/Wu1sYIbzui1/yBsFz4c34nEtCkIqItSMVXi
-          hSAHa9ZFqbwrMSd4cU6vuygnuyK3FmZ2uOSW37tsUXxjTp9sFK67yLrFfK3Nm+Gw2Rw2h0MtohA1
-          Vii4KHD8qxhzODT2DzqVmK4jNuY45n5nODT3KzF9Qn0EugWd7SHHj3qM4dvRROVcbYo7bgpqjTzj
-          k7mP7EBddBGQ5VPVBfobshvpfVawuZRUiwcgOScvVKCQPVWjmRM2NPkwbLl/yJ+P+5HY5yxM4HuA
-          46N+7zjFvYRAPgW39bnci5FMXaUt9if5PiNwqDZvBgPdaB4YqYgbOUSLMp+wcyA655o3dvjii6Qu
-          IkaviApiMhqbSCx9SeUuPSIuWSRL0o0cISByhm0bQiWnoneADP9uxd/L80a88bkqdYdZsFwHXKeL
-          Mn60iULnX0RoImYt0UoaRoCd9LhCH18l4xkOSAm6NvqQ0V5BG8Ohvq+3zJ1ybTxc1oAp1pTyyAWj
-          uRTbR5CS1Tj5y1czWOYueUW8knIvfi3RaT4hwGpL0oS23+v/8u589P70IJ1ouU4wpjEiTIvYnKSD
-          rrD0M8ywFxbN/zgzpnLVSgVX2oWsaVbtopHRVl4aGgSJYzFLljRDys4kghQijoM/p6LFU/nzgcYb
-          zSX8HRdeV0ZpinAgatyVcceDEpZpEhZJL/l7LpBbMtlTzTJJF4RBwJerEs8J5r4MZiKJaFwKlchH
-          EfHUII1hYsbvwT/X4h/ZmRkBGOQxBatoVM4R7hPEngbxkp+/gciKGQhRnorqoiGPC97CpcHFW8Zd
-          Mn5Jb8rC59tsdi73RcHvI2JqAlNZR0kvFh1Qf3A6HpyvIGb8pim8ZAecJTnKO/Fd7gzWpMFEIbxM
-          DBMz25wIz1u/B+ivyPxngVB2alKwPEYgvJIUuTCODMf4krjF0FA66wJsjQdxyPIlghDFVRrPBq8G
-          nWWqX6Xn4RuuC+7o+sogcSFOhPJuaUWsjRl4J7hQDyrJTEz5dqW1pdKaBYXlTxmJ5szn0i/E3di/
-          c35B/T4jwKp6CZ4teoU3WacO5wEEnCXS8k480TAinyNCp+KEAUTFExIx0bgQP+Tl/fIxJXgH71Mf
-          Vl0ILh/pDesz4IpoV5Pe8n7aeHT2cX80Ho9ONlcmZiozUSi2m63mQWI9m6LQ01vNnmmWW9RKvsyW
-          FXE50dpZKS+yKTQ93NpCY8w+kQgjvQvKcOmnnMAtHUQhqz2oIZckLL3cLcsVEXuh8gs6QqfoHRqh
-          C2UFocLhcs7GS9j88qO4X+bOEx9qB4Nh7/3xGOR/vPScu0rmRZO0hvsJZR6OdOMQDJWvYtb1POXn
-          +LLRSi4fHvLrVctq76xZVl628fDFDNv0GuwVkqTRmYBdxP/y2E+3rgEA+OQJQMnysqOVuuusWaTo
-          X3b2zYNXq2Z91yg1SaPLmzZw44iGebM0ErPMW4Rs8Z4kQhyOzo/+MTodF2LEvYF3mfosI1WH5Kt8
-          kWYXRdTGIZRxIX/5o7BSM1mpbNyWouVtL4wlfe+aVc4g4HAV7s9DoISIj5JXjAvKOgTErMJ2doYC
-          Kiv1JbL41H49PBoPVi0Z7uYSLl21kN2/ouWIaT6smRBqKLR3rZX2LmEzbTt0EYU7Hbn6daVNRVPX
-          LDR1zQJfMEWIbob9KbGPnRCKcHDztEDO7H2VVXnZ7IsnUEVniKmh3AvhInzDy9qJ4/I6OwQJwQo5
-          pyVCypG8JOD8pEATDtkF+TwnvkWg5MVxEXyZtJ1xGf3H3Xra1H8SundlDSHfMhKGJPeM1niEP/fA
-          gOaezy2ilQ9nMElb9iwrtWYytmLk0PpbUeIJqRFLvxif904vznrnECpWnWjk81ak7zrWVWIJ0GF9
-          3OR/AXyil6+TFi9pGxqrZiip8P5lLaVVw891crIdVJM9Xa3XH/OXsXpnZ8dQLonjg8G4d3R88fFi
-          MB4fnb67WK1vOLxnDjSOLCSqElfbXQX9lPY91R1miXHmGue8yjPR1kyjrYyNjbIhbiKba7rtl7qo
-          jvVJajcQnIMTzKYOzxCi1cllK16RLpsbvVExYNx305dG5R2hhsvae56w+W2rKdDO737CesABgXXL
-          zO2e9OUDD8EA5ya3MVHw9nMSzj2iljUEyVAu3zl8p0oaofxKTPCkd3Ta4OvuQxcxpSyxVQ3McvBu
-          dP7bx+Pe+9P+4eB8SVBuUxe2PiDUsFs5NzZ7h4Sqs9ISaTJwgsycqNJc0V9S+uI075ZaSFlE7P1b
-          SaSyAc2EZkC6JszCIZfZkloSxIVly+cjZeEc0NyhrJhgTQW9ahDVB5hv+djkhtjAkw+qLcYES8Nu
-          MMN8w3lSGIgY9kNXVEu/8bjZXMmkMNl3PN7mNSQZldtedp7ahAsi2ULYOSDQ8Kk+kHnVPBaXD+ZM
-          4KlmuwkXOJJaDPUlO2CFdWeMTVZeGiMeGGbPdbnRhgWbu8ZgDfbS7HNLiq8pEXG//HtCfapsIiWY
-          UZ/wA9fFHiSEUGlsls7yoIvFn0jIcT0ShqDuSlxrxqgnqPp4QaZQ/TN+csnodUhY5awvf3rg7RzT
-          AguEo+XisstkSDyYWAqGMqRekdsQ2tFYAo2S/SqIGzANHAncgcEd2ekcnOoPxMpyiXhawZv6R5v6
-          CinOGRgT9xxXPGHlr2NnNhpTk0BvuoiPO34hSXBmFrx4ljtOsBBRi3WMZMPJlxtOuUnqQsvtzEJJ
-          XhlehcHKYBqqSdXXXBaAhXiy0ESWLmbnOLMDe8WlxaabhPpFnpz/008lWdCZIPCnPVB0UZkFag/o
-          2jkknfsYaue0FQOjwIxYhH35E+rPz/Mv/1FWJj649RP8P8zFeQT83EXSfnIZJX7EKM10GbUfZIWp
-          cX3eRM7Uh8q3DyYZ79dndRIXfppPI2dye4AjDGVSUsmuy4Gn5DpOaY746sYZriwpFnGLHZ8WC1ZV
-          Mn7Oqxot9CAVzy4sRl13TM/4T1B5IG3mOHt7QAJQHQjVVpXlMY8B/CX8mGaB/30Q3hmD6MXXySvx
-          H+W3bLn3f2AB3+Md8K94/7vTqt//ehZY0T/khPkTm8HXvP9b//7veaBK/6GI/aF247nffI/17/9x
-          49gu6L9jdur3/54FdtOnS693pc7F7/X2FDCMj/xIeS13Qndjk3i9u7Wc8oMkuRoqIef/Pfn6G5SA
-          zoSE0ZM4/4t7/d/QzXbx/f9Oy6z9/zlg9w0oOfl9656ia00FEd+ifL9+T5lHk5c7ypvXG7tebBMI
-          0P2wG78ouafMoijobm2F1ox4ONSWL/x6Wzi4Ehkl+WWwbIZ3+eaSw2NHUprvyjI+3yvv8u0k6idv
-          ZHbjoBSTlzM0iaPxfS8FbRUIWPEm2HoSCZaWbI3lCO1uZXnb3crxvpv5GXJ6E5f3UnvKWxkst9Io
-          miJEIChg421yHka3Ltka86vaAVk4FjmQv3rWfoVeLcC85zmlYydyyT5mSoa3ZMMt/9gkt1gtuy2v
-          lCKSm0DswO0pvJkrx5EN+Am1gWQonlSNcXhVjgvuFJFTGp0SYq+nSm7Ef94zZNQ7h1bZj8J12NeO
-          b9PrCzqJjvxgHklmsP0J/PcM+0pB+VJtL2Wnu7oL883W9TUWdjg6GTwJofjh/ZPQKjV7QWirQoa7
-          W4nhJV6R8QOIFFtJqKirgxpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYa
-          aqihhhpqqKGGGmp4YvgvYp8KqgB4AAA=
-          END
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
