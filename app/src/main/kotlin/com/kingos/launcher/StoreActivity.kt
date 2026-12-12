@@ -29,6 +29,9 @@ class StoreActivity : Activity() {
     private lateinit var list: LinearLayout
     private lateinit var status: TextView
     private var dlId = -1L
+    private var apps = JSONArray()
+    private var cat = ""
+    private val pills = mutableListOf<Pair<TextView, String>>()
     private val neon = intArrayOf(0xFF00F0FF.toInt(), 0xFFFF2BD6.toInt(), 0xFFB6FF3B.toInt())
 
     private fun dp(v: Int) = (v * d).toInt()
@@ -40,7 +43,7 @@ class StoreActivity : Activity() {
             val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             val uri = dm.getUriForDownloadedFile(id)
             if (uri == null) {
-                toast("No se pudo descargar la app")
+                toast("No se pudo descargar")
                 return
             }
             startActivity(
@@ -69,16 +72,36 @@ class StoreActivity : Activity() {
             setTextColor(neon[0])
             setShadowLayer(24f, 0f, 0f, neon[0])
         })
+
+        val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("Todo" to "", "Apps" to "app", "Juegos" to "game").forEach { (label, key) ->
+            val t = TextView(this).apply {
+                text = label
+                textSize = 14f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setPadding(dp(18), dp(8), dp(18), dp(8))
+                setOnClickListener {
+                    cat = key
+                    render()
+                }
+            }
+            pills.add(t to key)
+            tabs.addView(t, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(8) })
+        }
+        root.addView(tabs, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
+
         status = TextView(this).apply {
             text = "Cargando catálogo..."
             textSize = 15f
             setTextColor(0xFFB8B3D9.toInt())
-            setPadding(0, dp(8), 0, dp(8))
+            setPadding(0, dp(10), 0, dp(8))
         }
         root.addView(status)
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(ScrollView(this).apply { addView(list) }, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+        styleTabs()
 
         val f = IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, f, Context.RECEIVER_EXPORTED)
@@ -101,23 +124,36 @@ class StoreActivity : Activity() {
                 c.readTimeout = 8000
                 val txt = c.inputStream.bufferedReader().readText()
                 val arr = JSONObject(txt).getJSONArray("apps")
-                runOnUiThread { show(arr) }
+                runOnUiThread {
+                    apps = arr
+                    render()
+                }
             } catch (e: Exception) {
                 runOnUiThread { status.text = "No se pudo cargar la tienda. Revisa tu internet y que catalog.json exista en tu repositorio." }
             }
         }.start()
     }
 
-    private fun show(arr: JSONArray) {
-        list.removeAllViews()
-        if (arr.length() == 0) {
-            status.text = "La tienda está vacía. Agrega apps en catalog.json."
-            return
+    private fun styleTabs() {
+        for ((t, key) in pills) {
+            val on = key == cat
+            t.setTextColor(if (on) 0xFF05040D.toInt() else 0xFFE9E6FF.toInt())
+            t.background = GradientDrawable().apply {
+                setColor(if (on) neon[0] else 0xFF1B1438.toInt())
+                cornerRadius = 20 * d
+            }
         }
-        status.text = "${arr.length()} apps disponibles"
-        for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
-            val color = neon[i % 3]
+    }
+
+    private fun render() {
+        styleTabs()
+        list.removeAllViews()
+        var n = 0
+        for (i in 0 until apps.length()) {
+            val o = apps.getJSONObject(i)
+            if (cat.isNotEmpty() && o.optString("cat", "app") != cat) continue
+            val color = neon[n % 3]
+            n++
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = GradientDrawable().apply {
@@ -152,15 +188,16 @@ class StoreActivity : Activity() {
             }, LinearLayout.LayoutParams(-2, -2))
             list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
         }
+        status.text = if (n == 0) "No hay nada aquí todavía." else "$n disponibles"
     }
 
     private fun install(url: String) {
         if (url.isEmpty()) {
-            toast("Esta app no tiene enlace de descarga")
+            toast("No tiene enlace de descarga")
             return
         }
         if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
-            toast("Activa el permiso para instalar apps desde KingOS y vuelve a tocar Instalar")
+            toast("Activa el permiso para instalar desde KingOS y vuelve a tocar Instalar")
             startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
             return
         }
