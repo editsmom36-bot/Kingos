@@ -1,0 +1,9 @@
+{
+  "apps": [
+    {
+      "name": "Fossify Notes",
+      "desc": "Notas y listas sin anuncios y sin internet. Código abierto (GPL-3.0).",
+      "apk": "https://f-droid.org/repo/org.fossify.notes_13.apk"
+    }
+  ]
+}
