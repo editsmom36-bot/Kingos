@@ -1,4 +1,4 @@
-name: Build KingOS
+name: Build KingOS v2
 on: [workflow_dispatch]
 jobs:
   build:
@@ -15,7 +15,7 @@ jobs:
         run: |
           base64 -d <<'END' | tar xz
           H4sIAAAAAAAAA+0c7XKbSDK//RRzVF0VunWwAEl2tHYSWZZi39qWy1aytbd1lRrDSCIGhgxItm/L
-          D7M/78c9RV7semYAAQLZThxfpY4uRwKmp+np7z5QQhJFjj8NtSnDtku0qyh88dTQBOi0WuIboPjd
+          D7M/78c9RV7semYAAQLZThxfpY4uRwKmp+np7x5QQhJFjj8NtSnDtku0qyh88dTQBOi0WuIboPjd
           NPXOC71tNrf1VlvvwHXdNLc7L1DzyTkpgXkYYYbQC0ZptA7vvvEfFAJ3PnX8E+zjKfGIH6E/ECMB
           DZ2IMoeEcDqldOoStfEz8vCC+H1AYtjl59JkzgSFM8oifhXdobsNmwTEt4lv3Z6TkLrzyKFfdQtB
           jAv+jNFPxIo0H3sE7SHlFzDZ0YWy4fiWO7eJqnRxECiNjf+1NH88uJw7rv09nf/F/f5vrPi/0TFb
@@ -83,3 +83,7 @@ jobs:
           aqihhhpqqKGGGmp4YvgvYp8KqgB4AAA=
           END
       - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KingOS-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
