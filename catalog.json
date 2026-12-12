@@ -2,8 +2,21 @@
   "apps": [
     {
       "name": "Fossify Notes",
+      "cat": "app",
       "desc": "Notas y listas sin anuncios y sin internet. Código abierto (GPL-3.0).",
       "apk": "https://f-droid.org/repo/org.fossify.notes_13.apk"
+    },
+    {
+      "name": "Shattered Pixel Dungeon",
+      "cat": "game",
+      "desc": "Aventura de mazmorras en pixel art, con héroes, objetos y jefes. Código abierto (GPL-3.0).",
+      "apk": "https://f-droid.org/repo/com.shatteredpixel.shatteredpixeldungeon_922.apk"
+    },
+    {
+      "name": "Chogan",
+      "cat": "game",
+      "desc": "Colección de juegos sin internet: ajedrez, sudoku, solitario, billar y más. Sin anuncios. Código abierto (MIT).",
+      "apk": "https://f-droid.org/repo/io.github.choganhq.chogan_44.apk"
     }
   ]
 }
