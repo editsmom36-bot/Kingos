@@ -23,11 +23,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".StoreActivity" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <activity android:name=".StoreActivity" android:exported="false" android:label="King Store" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
         <activity
             android:name=".BrowserActivity"
             android:exported="true"
-            android:label="Navegador KingOS"
+            android:label="King Web"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|keyboardHidden"
