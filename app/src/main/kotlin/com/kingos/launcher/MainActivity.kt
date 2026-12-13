@@ -25,6 +25,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.view.WindowManager
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -45,6 +46,7 @@ class MainActivity : Activity() {
     private lateinit var lock: FrameLayout
     private lateinit var panel: FrameLayout
     private lateinit var batteryText: TextView
+    private lateinit var batteryLive: TextView
     private var cards = listOf<View>()
     private val chips = mutableListOf<Pair<TextView, String>>()
     private var filterCat = "all"
@@ -65,6 +67,19 @@ class MainActivity : Activity() {
         override fun onReceive(c: Context, i: Intent) {
             locked = true
             showLock()
+        }
+    }
+
+    private val batteryRx = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            val lvl = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+            val st = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+            val charging = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
+            if (lvl >= 0) {
+                val pct = lvl * 100 / scale
+                batteryLive.text = if (charging) "$pct% ⚡" else "$pct%"
+            }
         }
     }
 
@@ -94,13 +109,22 @@ class MainActivity : Activity() {
 
     private fun pill(label: String, color: Int, onClick: () -> Unit): TextView = TextView(this).apply {
         text = label
-        textSize = 13f
-        setTextColor(0xFF05040D.toInt())
+        textSize = 11f
+        setTextColor(color)
         typeface = Typeface.DEFAULT_BOLD
+        letterSpacing = 0.12f
         gravity = Gravity.CENTER
-        background = GradientDrawable().apply { setColor(color); cornerRadius = 22 * d }
-        setPadding(dp(10), dp(8), dp(10), dp(8))
+        background = GradientDrawable().apply {
+            setColor(Color.TRANSPARENT)
+            cornerRadius = 22 * d
+            setStroke(dp(2), color)
+        }
+        setPadding(dp(12), dp(8), dp(12), dp(8))
         setOnClickListener { onClick() }
+    }
+
+    private fun openKing(which: String) {
+        startActivity(Intent(this, KingAppsActivity::class.java).putExtra("app", which))
     }
 
     private fun launch(info: ResolveInfo) {
@@ -145,6 +169,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         d = resources.displayMetrics.density
 
         val root = LinearLayout(this).apply {
@@ -153,8 +178,35 @@ class MainActivity : Activity() {
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(0xFF05040D.toInt(), 0xFF140A33.toInt())
             )
-            setPadding(dp(14), dp(48), dp(14), dp(16))
+            setPadding(dp(14), dp(18), dp(14), dp(16))
         }
+
+        // Barra de estado propia de KingOS
+        val statusRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), 0, dp(8), dp(12))
+        }
+        statusRow.addView(TextClock(this).apply {
+            format12Hour = "h:mm"; format24Hour = "HH:mm"
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        statusRow.addView(TextView(this).apply {
+            text = "KINGOS"
+            textSize = 11f
+            letterSpacing = 0.3f
+            setTextColor(pink)
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        batteryLive = TextView(this).apply {
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.END
+        }
+        statusRow.addView(batteryLive, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(statusRow)
 
         // Tarjeta 1: reloj y accesos
         val c1 = card(cyan)
@@ -176,20 +228,30 @@ class MainActivity : Activity() {
             setTextColor(0xFFB8B3D9.toInt())
         })
         val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        btnRow.addView(pill("🛍 King Store", pink) { startActivity(Intent(this, StoreActivity::class.java)) },
+        btnRow.addView(pill("KING STORE", pink) { startActivity(Intent(this, StoreActivity::class.java)) },
             LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(6) })
-        btnRow.addView(pill("🌐 King Web", cyan) { startActivity(Intent(this, BrowserActivity::class.java)) },
+        btnRow.addView(pill("KING WEB", cyan) { startActivity(Intent(this, BrowserActivity::class.java)) },
             LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(6) })
-        btnRow.addView(pill("⚡ Panel", lime) { showPanel() }, LinearLayout.LayoutParams(-2, -2))
-        c1.addView(btnRow, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10) })
+        btnRow.addView(pill("PANEL", lime) { showPanel() }, LinearLayout.LayoutParams(-2, -2))
+        c1.addView(btnRow, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
 
-        // Tarjeta 2: favoritos
+        // Tarjeta 2: favoritos y apps propias del sistema
         val c2 = card(pink)
         favRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
         c2.addView(favRow)
+        val sysRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        sysRow.addView(pill("CALCULADORA", cyan) { openKing("calc") },
+            LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(6) })
+        sysRow.addView(pill("NOTAS", pink) { openKing("notes") },
+            LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(6) })
+        sysRow.addView(pill("RELOJ", lime) { openKing("clock") }, LinearLayout.LayoutParams(-2, -2))
+        c2.addView(sysRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
 
         // Tarjeta 3: apps por categorías
         val c3 = card(lime)
@@ -259,8 +321,14 @@ class MainActivity : Activity() {
         setContentView(frame)
 
         val f = IntentFilter(Intent.ACTION_SCREEN_OFF)
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, f, Context.RECEIVER_EXPORTED)
-        else registerReceiver(screenOff, f)
+        val fb = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(screenOff, f, Context.RECEIVER_EXPORTED)
+            registerReceiver(batteryRx, fb, Context.RECEIVER_EXPORTED)
+        } else {
+            registerReceiver(screenOff, f)
+            registerReceiver(batteryRx, fb)
+        }
         styleChips()
     }
 
@@ -290,8 +358,9 @@ class MainActivity : Activity() {
         })
         col.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
         col.addView(TextView(this).apply {
-            text = "↑  Desliza hacia arriba para entrar"
-            textSize = 16f
+            text = "DESLIZA HACIA ARRIBA"
+            textSize = 13f
+            letterSpacing = 0.2f
             setTextColor(lime)
             typeface = Typeface.DEFAULT_BOLD
         })
@@ -327,7 +396,7 @@ class MainActivity : Activity() {
         }.start()
     }
 
-    // ---------- Centro de control de KingOS ----------
+    // ---------- Panel de control de KingOS ----------
     private fun go(action: String) {
         try {
             startActivity(Intent(action))
@@ -337,17 +406,18 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun tile(icon: String, label: String, color: Int, action: (TextView) -> Unit): TextView = TextView(this).apply {
-        text = icon + "\n" + label
-        textSize = 16f
-        setTextColor(Color.WHITE)
-        gravity = Gravity.CENTER
+    private fun tile(label: String, color: Int, action: (TextView) -> Unit): TextView = TextView(this).apply {
+        text = label
+        textSize = 13f
+        letterSpacing = 0.12f
         typeface = Typeface.DEFAULT_BOLD
-        setPadding(dp(10), dp(22), dp(10), dp(22))
+        setTextColor(Color.WHITE)
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(18), dp(26), dp(18), dp(26))
         background = GradientDrawable().apply {
-            setColor(0xFF1B1438.toInt())
-            cornerRadius = 24 * d
-            setStroke(dp(2), color)
+            setColor(0xFF120D26.toInt())
+            cornerRadius = 18 * d
+            setStroke(dp(1), color)
         }
         setOnClickListener { action(this) }
     }
@@ -357,7 +427,6 @@ class MainActivity : Activity() {
             val cm = getSystemService(Context.CAMERA_SERVICE) as CameraManager
             torchOn = !torchOn
             cm.setTorchMode(cm.cameraIdList[0], torchOn)
-            t.alpha = if (torchOn) 1f else 0.7f
             t.setTextColor(if (torchOn) lime else Color.WHITE)
         } catch (e: Exception) {
             torchOn = false
@@ -367,36 +436,39 @@ class MainActivity : Activity() {
     private fun buildPanel(): FrameLayout {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(52), dp(18), dp(24))
+            setPadding(dp(18), dp(40), dp(18), dp(24))
         }
         col.addView(TextView(this).apply {
-            text = "CENTRO DE CONTROL"
-            textSize = 22f
+            text = "PANEL"
+            textSize = 20f
             typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.25f
             setTextColor(cyan)
             setShadowLayer(22f, 0f, 0f, cyan)
         })
         batteryText = TextView(this).apply {
-            textSize = 15f
+            textSize = 14f
             setTextColor(0xFFB8B3D9.toInt())
             setPadding(0, dp(6), 0, dp(14))
         }
         col.addView(batteryText)
         val tiles = listOf(
-            tile("📶", "Internet", cyan) {
+            tile("INTERNET", cyan) {
                 if (Build.VERSION.SDK_INT >= 29) go(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
                 else go(Settings.ACTION_WIRELESS_SETTINGS)
             },
-            tile("🔵", "Bluetooth", pink) { go(Settings.ACTION_BLUETOOTH_SETTINGS) },
-            tile("🔦", "Linterna", lime) { t -> toggleTorch(t) },
-            tile("✈", "Modo avión", cyan) { go(Settings.ACTION_AIRPLANE_MODE_SETTINGS) },
-            tile("🔊", "Volumen", pink) {
+            tile("BLUETOOTH", pink) { go(Settings.ACTION_BLUETOOTH_SETTINGS) },
+            tile("LINTERNA", lime) { t -> toggleTorch(t) },
+            tile("MODO AVIÓN", cyan) { go(Settings.ACTION_AIRPLANE_MODE_SETTINGS) },
+            tile("VOLUMEN", pink) {
                 if (Build.VERSION.SDK_INT >= 29) go(Settings.Panel.ACTION_VOLUME)
                 else go(Settings.ACTION_SOUND_SETTINGS)
             },
-            tile("☀", "Pantalla", lime) { go(Settings.ACTION_DISPLAY_SETTINGS) },
-            tile("🔋", "Batería", cyan) { go(Settings.ACTION_BATTERY_SAVER_SETTINGS) },
-            tile("⚙", "Ajustes", pink) { go(Settings.ACTION_SETTINGS) }
+            tile("PANTALLA", lime) { go(Settings.ACTION_DISPLAY_SETTINGS) },
+            tile("BATERÍA", cyan) { go(Settings.ACTION_BATTERY_SAVER_SETTINGS) },
+            tile("AJUSTES", pink) { go(Settings.ACTION_SETTINGS) },
+            tile("HACER PRINCIPAL", lime) { go(Settings.ACTION_HOME_SETTINGS) },
+            tile("APPS", cyan) { go(Settings.ACTION_APPLICATION_SETTINGS) }
         )
         for (i in tiles.indices step 2) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -406,9 +478,9 @@ class MainActivity : Activity() {
             }
             col.addView(row)
         }
-        col.addView(pill("Cerrar  ✕", pink) { hidePanel() }, LinearLayout.LayoutParams(-2, -2).apply {
+        col.addView(pill("CERRAR", pink) { hidePanel() }, LinearLayout.LayoutParams(-2, -2).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            topMargin = dp(8)
+            topMargin = dp(6)
         })
         return FrameLayout(this).apply {
             setBackgroundColor(0xF5070512.toInt())
@@ -421,7 +493,7 @@ class MainActivity : Activity() {
     private fun showPanel() {
         val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        batteryText.text = "🔋 " + pct + "%   ·   desliza hacia arriba para cerrar"
+        batteryText.text = "Batería " + pct + "%   ·   desliza hacia arriba para cerrar"
         panel.animate().cancel()
         panel.alpha = 0f
         panel.translationY = -dp(40).toFloat()
@@ -467,6 +539,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         super.onDestroy()
         unregisterReceiver(screenOff)
+        unregisterReceiver(batteryRx)
     }
 
     private fun fillFavorites() {
