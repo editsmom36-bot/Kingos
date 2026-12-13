@@ -14,6 +14,8 @@ import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
 import android.view.Gravity
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -66,12 +68,43 @@ class StoreActivity : Activity() {
             setPadding(dp(16), dp(48), dp(16), dp(16))
         }
         root.addView(TextView(this).apply {
-            text = "TIENDA KINGOS"
+            text = "KING STORE"
             textSize = 26f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(neon[0])
             setShadowLayer(24f, 0f, 0f, neon[0])
         })
+
+        val searchRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val q = EditText(this).apply {
+            hint = "Buscar cualquier app (Play Store)"
+            setHintTextColor(0x88FFFFFF.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
+            setSingleLine()
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            background = GradientDrawable().apply {
+                setColor(0xFF1B1438.toInt())
+                cornerRadius = 24 * d
+                setStroke(dp(2), neon[1])
+            }
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            setOnEditorActionListener { _, _, _ ->
+                searchPlay(text.toString())
+                true
+            }
+        }
+        val goBtn = TextView(this).apply {
+            text = "🔍"
+            textSize = 22f
+            setPadding(dp(14), dp(8), dp(6), dp(8))
+            setOnClickListener { searchPlay(q.text.toString()) }
+        }
+        searchRow.addView(q, LinearLayout.LayoutParams(0, -2, 1f))
+        searchRow.addView(goBtn)
+        root.addView(searchRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
 
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("Todo" to "", "Apps" to "app", "Juegos" to "game").forEach { (label, key) ->
@@ -116,6 +149,30 @@ class StoreActivity : Activity() {
 
     private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
 
+    private fun openPlay(market: String, web: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(market)))
+        } catch (e: Exception) {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(web)))
+        }
+    }
+
+    private fun searchPlay(text: String) {
+        if (text.isBlank()) return
+        val enc = Uri.encode(text.trim())
+        openPlay(
+            "market://search?q=" + enc + "&c=apps",
+            "https://play.google.com/store/search?q=" + enc + "&c=apps"
+        )
+    }
+
+    private fun openApp(pkg: String) {
+        openPlay(
+            "market://details?id=" + pkg,
+            "https://play.google.com/store/apps/details?id=" + pkg
+        )
+    }
+
     private fun load() {
         Thread {
             try {
@@ -129,7 +186,7 @@ class StoreActivity : Activity() {
                     render()
                 }
             } catch (e: Exception) {
-                runOnUiThread { status.text = "No se pudo cargar la tienda. Revisa tu internet y que catalog.json exista en tu repositorio." }
+                runOnUiThread { status.text = "No se pudo cargar King Store. Revisa tu internet y que catalog.json exista en tu repositorio." }
             }
         }.start()
     }
@@ -143,6 +200,17 @@ class StoreActivity : Activity() {
                 cornerRadius = 20 * d
             }
         }
+    }
+
+    private fun smallBtn(label: String, color: Int, onClick: () -> Unit): TextView = TextView(this).apply {
+        text = label
+        textSize = 14f
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        setTextColor(0xFF05040D.toInt())
+        background = GradientDrawable().apply { setColor(color); cornerRadius = 20 * d }
+        setPadding(dp(18), dp(8), dp(18), dp(8))
+        setOnClickListener { onClick() }
     }
 
     private fun render() {
@@ -175,27 +243,23 @@ class StoreActivity : Activity() {
                 setTextColor(0xFFB8B3D9.toInt())
                 setPadding(0, dp(4), 0, dp(10))
             })
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             val url = o.optString("apk", "")
-            card.addView(TextView(this).apply {
-                text = "Instalar"
-                textSize = 14f
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                setTextColor(0xFF05040D.toInt())
-                background = GradientDrawable().apply { setColor(color); cornerRadius = 20 * d }
-                setPadding(dp(20), dp(8), dp(20), dp(8))
-                setOnClickListener { install(url) }
-            }, LinearLayout.LayoutParams(-2, -2))
+            val play = o.optString("play", "")
+            if (url.isNotEmpty()) {
+                row.addView(smallBtn("Instalar", color) { install(url) },
+                    LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(8) })
+            }
+            if (play.isNotEmpty()) {
+                row.addView(smallBtn("Obtener en Play Store", color) { openApp(play) }, LinearLayout.LayoutParams(-2, -2))
+            }
+            card.addView(row)
             list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
         }
-        status.text = if (n == 0) "No hay nada aquí todavía." else "$n disponibles"
+        status.text = if (n == 0) "No hay nada aquí todavía." else "$n disponibles. Usa la lupa para buscar cualquier app."
     }
 
     private fun install(url: String) {
-        if (url.isEmpty()) {
-            toast("No tiene enlace de descarga")
-            return
-        }
         if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
             toast("Activa el permiso para instalar desde KingOS y vuelve a tocar Instalar")
             startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
@@ -203,7 +267,7 @@ class StoreActivity : Activity() {
         }
         val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val req = DownloadManager.Request(Uri.parse(url))
-            .setTitle("KingOS Tienda")
+            .setTitle("King Store")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "app" + System.currentTimeMillis() + ".apk")
         dlId = dm.enqueue(req)
