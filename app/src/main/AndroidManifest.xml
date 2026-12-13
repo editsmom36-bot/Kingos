@@ -24,6 +24,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".StoreActivity" android:exported="false" android:label="King Store" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <activity android:name=".KingAppsActivity" android:exported="false" android:label="King Apps" android:windowSoftInputMode="adjustResize" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
         <activity
             android:name=".BrowserActivity"
             android:exported="true"
