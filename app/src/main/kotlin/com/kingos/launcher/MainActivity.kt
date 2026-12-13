@@ -99,7 +99,7 @@ class MainActivity : Activity() {
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
         background = GradientDrawable().apply { setColor(color); cornerRadius = 22 * d }
-        setPadding(dp(16), dp(8), dp(16), dp(8))
+        setPadding(dp(14), dp(8), dp(14), dp(8))
         setOnClickListener { onClick() }
     }
 
@@ -176,9 +176,11 @@ class MainActivity : Activity() {
             setTextColor(0xFFB8B3D9.toInt())
         })
         val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        btnRow.addView(pill("🛍  Tienda", pink) { startActivity(Intent(this, StoreActivity::class.java)) },
-            LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(10) })
-        btnRow.addView(pill("⚡  Control", lime) { showPanel() }, LinearLayout.LayoutParams(-2, -2))
+        btnRow.addView(pill("🛍 Tienda", pink) { startActivity(Intent(this, StoreActivity::class.java)) },
+            LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(8) })
+        btnRow.addView(pill("🌐 Web", cyan) { startActivity(Intent(this, BrowserActivity::class.java)) },
+            LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(8) })
+        btnRow.addView(pill("⚡ Control", lime) { showPanel() }, LinearLayout.LayoutParams(-2, -2))
         c1.addView(btnRow, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10) })
 
         // Tarjeta 2: favoritos
