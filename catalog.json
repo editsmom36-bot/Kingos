@@ -17,6 +17,18 @@
       "cat": "game",
       "desc": "Colección de juegos sin internet: ajedrez, sudoku, solitario, billar y más. Sin anuncios. Código abierto (MIT).",
       "apk": "https://f-droid.org/repo/io.github.choganhq.chogan_44.apk"
-    }
+    },
+    { "name": "WhatsApp", "cat": "app", "desc": "Mensajes y llamadas gratis.", "play": "com.whatsapp" },
+    { "name": "Instagram", "cat": "app", "desc": "Fotos, videos y mensajes con tus amigos.", "play": "com.instagram.android" },
+    { "name": "TikTok", "cat": "app", "desc": "Videos cortos de todo tipo.", "play": "com.zhiliaoapp.musically" },
+    { "name": "Telegram", "cat": "app", "desc": "Mensajería rápida con grupos y canales.", "play": "org.telegram.messenger" },
+    { "name": "Facebook", "cat": "app", "desc": "Conecta con tu familia y amigos.", "play": "com.facebook.katana" },
+    { "name": "YouTube", "cat": "app", "desc": "Videos y música de todo el mundo.", "play": "com.google.android.youtube" },
+    { "name": "Spotify", "cat": "app", "desc": "Música y podcasts.", "play": "com.spotify.music" },
+    { "name": "Netflix", "cat": "app", "desc": "Series y películas.", "play": "com.netflix.mediaclient" },
+    { "name": "Minecraft", "cat": "game", "desc": "Construye y explora mundos sin fin.", "play": "com.mojang.minecraftpe" },
+    { "name": "Roblox", "cat": "game", "desc": "Millones de juegos creados por la comunidad.", "play": "com.roblox.client" },
+    { "name": "Free Fire", "cat": "game", "desc": "Battle royale de 10 minutos.", "play": "com.dts.freefireth" },
+    { "name": "Subway Surfers", "cat": "game", "desc": "Corre por las vías esquivando trenes.", "play": "com.kiloo.subwaysurf" }
   ]
 }
