@@ -13,7 +13,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.AdaptiveIconDrawable
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.hardware.camera2.CameraManager
@@ -28,14 +27,10 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.WindowManager
-import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.GridView
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -55,21 +50,23 @@ private class Entry(
 
 class MainActivity : Activity() {
     private var all = listOf<Entry>()
-    private var shown = listOf<Entry>()
-    private lateinit var grid: GridView
     private lateinit var search: EditText
     private lateinit var dock: LinearLayout
+    private lateinit var pagerBox: FrameLayout
+    private lateinit var dots: LinearLayout
+    private lateinit var results: ScrollView
     private lateinit var lock: FrameLayout
     private lateinit var panel: FrameLayout
     private lateinit var bgView: ImageView
     private lateinit var bgDim: View
     private lateinit var batteryText: TextView
     private lateinit var batteryLive: TextView
+    private var pages = listOf<View>()
+    private var cur = 0
     private var cards = listOf<View>()
-    private val chips = mutableListOf<Pair<TextView, String>>()
-    private var filterCat = "all"
     private var locked = true
     private var torchOn = false
+    private var downX = 0f
     private var downY = 0f
     private var lockY = 0f
     private var d = 1f
@@ -115,11 +112,11 @@ class MainActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         background = GradientDrawable().apply {
             setColor(0xCC120D26.toInt())
-            cornerRadius = 28 * d
+            cornerRadius = 26 * d
             setStroke(dp(2), color)
         }
-        elevation = 12 * d
-        setPadding(dp(16), dp(12), dp(16), dp(12))
+        elevation = 10 * d
+        setPadding(dp(14), dp(12), dp(14), dp(12))
     }
 
     private fun tileFrame(size: Int, stroke: Int): FrameLayout = FrameLayout(this).apply {
@@ -207,29 +204,159 @@ class MainActivity : Activity() {
         startActivity(Intent(this, KingAppsActivity::class.java).putExtra("app", which))
     }
 
-    private val adapter = object : BaseAdapter() {
-        override fun getCount() = shown.size
-        override fun getItem(p: Int) = shown[p]
-        override fun getItemId(p: Int) = p.toLong()
-        override fun getView(p: Int, v: View?, parent: ViewGroup): View {
-            val e = shown[p]
-            val box = LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(0, dp(8), 0, dp(8))
-            }
-            box.addView(e.icon(dp(60)))
-            box.addView(TextView(this@MainActivity).apply {
-                text = e.label
-                textSize = 11f
-                setTextColor(0xFFE9E6FF.toInt())
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-                gravity = Gravity.CENTER
-                setPadding(dp(2), dp(6), dp(2), 0)
-            })
-            return box
+    // ---------- Cuadrícula alineada y secciones ----------
+    private fun cell(e: Entry): LinearLayout {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(0, dp(8), 0, dp(8))
         }
+        box.addView(e.icon(dp(60)))
+        box.addView(TextView(this).apply {
+            text = e.label
+            textSize = 11f
+            setTextColor(0xFFE9E6FF.toInt())
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER
+            setPadding(dp(2), dp(6), dp(2), 0)
+        })
+        box.setOnClickListener { e.run() }
+        box.setOnLongClickListener {
+            val info = e.info
+            if (info != null) {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + info.activityInfo.packageName)))
+            }
+            true
+        }
+        return box
+    }
+
+    private fun gridOf(list: List<Entry>): LinearLayout {
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        var i = 0
+        while (i < list.size) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (j in 0 until 4) {
+                val idx = i + j
+                if (idx < list.size) row.addView(cell(list[idx]), LinearLayout.LayoutParams(0, -2, 1f))
+                else row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+            }
+            col.addView(row)
+            i += 4
+        }
+        return col
+    }
+
+    private fun buildWidgets(): LinearLayout {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val a = card(cyan)
+        a.addView(TextView(this).apply {
+            text = "KINGOS"
+            textSize = 11f
+            letterSpacing = 0.3f
+            setTextColor(pink)
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        a.addView(TextClock(this).apply {
+            format12Hour = "h:mm"; format24Hour = "HH:mm"
+            textSize = 42f
+            setTextColor(cyan)
+            setShadowLayer(22f, 0f, 0f, cyan)
+        })
+        a.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
+        a.addView(pill("PANEL", lime) { showPanel() })
+        val b = card(pink)
+        b.addView(TextClock(this).apply {
+            format12Hour = "EEEE"; format24Hour = "EEEE"
+            setAllCaps(true)
+            textSize = 12f
+            letterSpacing = 0.15f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(pink)
+        })
+        b.addView(TextClock(this).apply {
+            format12Hour = "d"; format24Hour = "d"
+            textSize = 56f
+            setTextColor(Color.WHITE)
+        })
+        b.addView(TextClock(this).apply {
+            format12Hour = "MMMM"; format24Hour = "MMMM"
+            textSize = 15f
+            setTextColor(0xFFB8B3D9.toInt())
+        })
+        row.addView(a, LinearLayout.LayoutParams(0, dp(160), 1f).apply { rightMargin = dp(6) })
+        row.addView(b, LinearLayout.LayoutParams(0, dp(160), 1f).apply { leftMargin = dp(6) })
+        return row
+    }
+
+    private fun buildPages() {
+        pagerBox.removeAllViews()
+        val king = all.filter { it.cat == "king" }
+        val defs = mutableListOf<Pair<String, List<Entry>>>()
+        defs.add("" to (king + all.filter { it.cat == "tools" }))
+        for ((title, key) in listOf("JUEGOS" to "game", "SOCIAL" to "social", "MEDIA" to "media", "OTRAS" to "other")) {
+            val l = all.filter { it.cat == key }
+            if (l.isNotEmpty()) defs.add(title to l)
+        }
+        val built = mutableListOf<View>()
+        defs.forEachIndexed { idx, (title, entries) ->
+            val col = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, 0, 0, dp(8))
+            }
+            if (idx == 0) {
+                col.addView(buildWidgets())
+            } else {
+                col.addView(TextView(this).apply {
+                    text = title
+                    textSize = 13f
+                    letterSpacing = 0.3f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(pink)
+                    setPadding(dp(8), dp(4), 0, dp(6))
+                })
+            }
+            col.addView(gridOf(entries), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+            val sv = ScrollView(this)
+            sv.isVerticalScrollBarEnabled = false
+            sv.addView(col)
+            pagerBox.addView(sv, FrameLayout.LayoutParams(-1, -1))
+            built.add(sv)
+        }
+        pages = built
+        if (cur >= pages.size) cur = 0
+        buildDots()
+        pagerBox.post { setPage(cur, false) }
+    }
+
+    private fun buildDots() {
+        dots.removeAllViews()
+        for (i in pages.indices) {
+            val v = View(this)
+            v.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.WHITE)
+            }
+            dots.addView(v, LinearLayout.LayoutParams(dp(7), dp(7)).apply { setMargins(dp(4), 0, dp(4), 0) })
+        }
+    }
+
+    private fun setPage(i: Int, animate: Boolean) {
+        if (pages.isEmpty()) return
+        cur = i.coerceIn(0, pages.size - 1)
+        val w = pagerBox.width.toFloat()
+        pages.forEachIndexed { idx, v ->
+            val x = (idx - cur) * w
+            if (animate) {
+                v.animate().translationX(x).setDuration(240).start()
+            } else {
+                v.animate().cancel()
+                v.translationX = x
+            }
+        }
+        for (k in 0 until dots.childCount) dots.getChildAt(k).alpha = if (k == cur) 1f else 0.35f
     }
 
     override fun onCreate(b: Bundle?) {
@@ -269,67 +396,15 @@ class MainActivity : Activity() {
         statusRow.addView(batteryLive, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(statusRow)
 
-        // Widget del reloj
-        val c1 = card(cyan)
-        c1.addView(TextClock(this).apply {
-            format12Hour = "h:mm"; format24Hour = "HH:mm"
-            textSize = 52f
-            setTextColor(cyan)
-            setShadowLayer(24f, 0f, 0f, cyan)
-        })
-        val dateRow = LinearLayout(this).apply {
+        pagerBox = FrameLayout(this)
+        pagerBox.clipChildren = true
+        results = ScrollView(this)
+        results.visibility = View.GONE
+        dots = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        dateRow.addView(TextClock(this).apply {
-            format12Hour = "EEEE d MMMM"; format24Hour = "EEEE d MMMM"
-            textSize = 15f
-            setTextColor(0xFFB8B3D9.toInt())
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        dateRow.addView(pill("PANEL", lime) { showPanel() })
-        c1.addView(dateRow)
-
-        // Categorías
-        val chipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("Todas" to "all", "King" to "king", "Juegos" to "game", "Social" to "social", "Media" to "media", "Útiles" to "tools", "Otras" to "other")
-            .forEach { (label, key) ->
-                val t = TextView(this).apply {
-                    text = label
-                    textSize = 12f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setPadding(dp(14), dp(6), dp(14), dp(6))
-                    setOnClickListener {
-                        filterCat = key
-                        filter(search.text.toString())
-                    }
-                }
-                chips.add(t to key)
-                chipRow.addView(t, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(6) })
-            }
-        val chipScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(chipRow)
+            gravity = Gravity.CENTER
         }
 
-        // Cuadrícula alineada como en iPhone
-        grid = GridView(this).apply {
-            numColumns = 4
-            stretchMode = GridView.STRETCH_COLUMN_WIDTH
-            verticalSpacing = dp(4)
-            this.adapter = this@MainActivity.adapter
-            setSelector(ColorDrawable(Color.TRANSPARENT))
-            setOnItemClickListener { _, _, p, _ -> shown[p].run() }
-            setOnItemLongClickListener { _, _, p, _ ->
-                val info = shown[p].info
-                if (info != null) {
-                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.parse("package:" + info.activityInfo.packageName)))
-                }
-                true
-            }
-        }
-
-        // Buscador y dock
         search = EditText(this).apply {
             hint = "Buscar"
             setHintTextColor(0x88FFFFFF.toInt())
@@ -359,12 +434,12 @@ class MainActivity : Activity() {
             setPadding(dp(8), dp(12), dp(8), dp(12))
         }
 
-        root.addView(c1)
-        root.addView(chipScroll, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-        root.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
-        root.addView(search, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); leftMargin = dp(40); rightMargin = dp(40) })
+        root.addView(pagerBox, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(results, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(dots, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(6) })
+        root.addView(search, LinearLayout.LayoutParams(-1, -2).apply { leftMargin = dp(40); rightMargin = dp(40) })
         root.addView(dock, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-        cards = listOf(c1, grid, dock)
+        cards = listOf(pagerBox, dock)
 
         bgView = ImageView(this)
         bgView.scaleType = ImageView.ScaleType.CENTER_CROP
@@ -392,7 +467,6 @@ class MainActivity : Activity() {
             registerReceiver(screenOff, f)
             registerReceiver(batteryRx, fb)
         }
-        styleChips()
     }
 
     // ---------- Fondo de pantalla ----------
@@ -665,12 +739,22 @@ class MainActivity : Activity() {
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         when (ev.action) {
-            MotionEvent.ACTION_DOWN -> downY = ev.y
+            MotionEvent.ACTION_DOWN -> {
+                downY = ev.y
+                downX = ev.x
+            }
             MotionEvent.ACTION_UP -> {
                 val dy = ev.y - downY
+                val dx = ev.x - downX
                 if (lock.visibility != View.VISIBLE) {
-                    if (panel.visibility != View.VISIBLE && downY < dp(200) && dy > dp(90)) showPanel()
-                    else if (panel.visibility == View.VISIBLE && dy < -dp(140)) hidePanel()
+                    if (panel.visibility != View.VISIBLE && downY < dp(200) && dy > dp(90) && abs(dy) > abs(dx)) {
+                        showPanel()
+                    } else if (panel.visibility == View.VISIBLE && dy < -dp(140)) {
+                        hidePanel()
+                    } else if (panel.visibility != View.VISIBLE && pagerBox.visibility == View.VISIBLE &&
+                        abs(dx) > dp(80) && abs(dx) > abs(dy) * 1.5f && downY > dp(60)) {
+                        if (dx < 0) setPage(cur + 1, true) else setPage(cur - 1, true)
+                    }
                 }
             }
         }
@@ -720,9 +804,24 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun filter(q: String) {
+        if (q.isEmpty()) {
+            results.visibility = View.GONE
+            pagerBox.visibility = View.VISIBLE
+            dots.visibility = View.VISIBLE
+            return
+        }
+        pagerBox.visibility = View.GONE
+        dots.visibility = View.GONE
+        results.visibility = View.VISIBLE
+        results.removeAllViews()
+        results.addView(gridOf(all.filter { it.label.contains(q, ignoreCase = true) }))
+    }
+
     override fun onResume() {
         super.onResume()
         buildEntries()
+        buildPages()
         filter(search.text.toString())
         fillDock()
         if (locked) showLock()
@@ -739,33 +838,16 @@ class MainActivity : Activity() {
         unregisterReceiver(batteryRx)
     }
 
-    private fun styleChips() {
-        for ((t, key) in chips) {
-            val on = key == filterCat
-            t.setTextColor(if (on) 0xFF05040D.toInt() else 0xFFE9E6FF.toInt())
-            t.background = GradientDrawable().apply {
-                setColor(if (on) lime else 0xCC1B1438.toInt())
-                cornerRadius = 18 * d
-            }
-        }
-    }
-
-    private fun filter(q: String) {
-        styleChips()
-        shown = all.filter {
-            it.label.contains(q, ignoreCase = true) && (filterCat == "all" || it.cat == filterCat)
-        }
-        adapter.notifyDataSetChanged()
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         search.setText("")
-        grid.smoothScrollToPosition(0)
+        setPage(0, true)
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (panel.visibility == View.VISIBLE) hidePanel()
+        else if (search.text.isNotEmpty()) search.setText("")
+        else setPage(0, true)
     }
 }
